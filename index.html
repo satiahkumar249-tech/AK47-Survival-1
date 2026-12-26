@@ -1,0 +1,315 @@
+
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>INDIAN BIKE 3D</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;overflow:hidden;background:#87ceeb;font-family:Arial}
+#hud{position:fixed;top:12px;left:12px;color:white;
+background:#0009;padding:12px;border-radius:12px;z-index:2}
+#controls{position:fixed;bottom:20px;width:100%;
+display:flex;justify-content:space-around;z-index:3}
+button{border:2px solid white;background:#111b;color:white;
+border-radius:15px;padding:17px;font-size:20px;font-weight:bold}
+#gas{background:#168b39}
+#brake{background:#bd2929}
+#message{position:fixed;top:12px;right:12px;color:white;
+background:#0009;padding:10px;border-radius:10px}
+</style>
+</head>
+<body>
+<div id="hud">
+  <b>INDIAN BIKE 3D</b><br>
+  SPEED: <span id="speed">0</span> KM/H<br>
+  COINS: <span id="coins">0</span><br>
+  MISSION: सड़क पर चलो!
+</div>
+<div id="message">OPEN WORLD</div>
+<div id="controls">
+  <button id="left">◀</button>
+  <button id="brake">BRAKE</button>
+  <button id="gas">GAS ▲</button>
+  <button id="right">▶</button>
+</div>
+
+<script type="importmap">
+{
+ "imports":{
+  "three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"
+ }
+}
+</script>
+
+<script type="module">
+import * as THREE from "three";
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x87ceeb);
+scene.fog = new THREE.Fog(0x87ceeb,35,150);
+
+const camera = new THREE.PerspectiveCamera(
+  70,innerWidth/innerHeight,0.1,300
+);
+camera.position.set(0,5,9);
+
+const renderer = new THREE.WebGLRenderer({antialias:true});
+renderer.setSize(innerWidth,innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
+renderer.shadowMap.enabled = true;
+document.body.appendChild(renderer.domElement);
+
+scene.add(new THREE.HemisphereLight(0xffffff,0x567744,2));
+const sun = new THREE.DirectionalLight(0xffffff,2);
+sun.position.set(-10,20,10);
+scene.add(sun);
+
+const mat=(color)=>new THREE.MeshStandardMaterial({color});
+const green=mat(0x388b38);
+const roadMat=mat(0x333333);
+const white=mat(0xffffff);
+
+// Ground
+const ground=new THREE.Mesh(
+ new THREE.PlaneGeometry(300,300),green
+);
+ground.rotation.x=-Math.PI/2;
+ground.position.y=-0.12;
+scene.add(ground);
+
+// Road
+const road=new THREE.Mesh(
+ new THREE.PlaneGeometry(12,300),roadMat
+);
+road.rotation.x=-Math.PI/2;
+road.position.y=0;
+scene.add(road);
+
+// Road markings
+for(let z=-140;z<150;z+=12){
+ const line=new THREE.Mesh(
+  new THREE.BoxGeometry(.18,.03,5),white
+ );
+ line.position.set(0,.03,z);
+ scene.add(line);
+}
+
+// Village houses
+for(let i=0;i<35;i++){
+ const side=i%2===0?-1:1;
+ const z=-130+i*8;
+ const x=side*(12+Math.random()*10);
+ const house=new THREE.Group();
+ const base=new THREE.Mesh(
+  new THREE.BoxGeometry(5,3.5,5),
+  mat(i%2?0xe7bd86:0xe6d9b5)
+ );
+ base.position.y=1.75;
+ house.add(base);
+ const roof=new THREE.Mesh(
+  new THREE.ConeGeometry(4,2,4),
+  mat(0x9b3d26)
+ );
+ roof.position.y=4.5;
+ roof.rotation.y=Math.PI/4;
+ house.add(roof);
+ house.position.set(x,0,z);
+ scene.add(house);
+}
+
+// Trees
+for(let i=0;i<65;i++){
+ const side=i%2===0?-1:1;
+ const tree=new THREE.Group();
+ const trunk=new THREE.Mesh(
+  new THREE.CylinderGeometry(.25,.4,2),
+  mat(0x754323)
+ );
+ trunk.position.y=1;
+ tree.add(trunk);
+ const leaves=new THREE.Mesh(
+  new THREE.SphereGeometry(1.5,10,8),
+  mat(0x176d25)
+ );
+ leaves.position.y=3;
+ tree.add(leaves);
+ tree.position.set(side*(10+Math.random()*22),0,
+ -140+Math.random()*280);
+ scene.add(tree);
+}
+
+// Bike model
+const bike=new THREE.Group();
+scene.add(bike);
+
+const black=mat(0x111111);
+const red=mat(0xe31b23);
+const metal=mat(0xaaaaaa);
+const blue=mat(0x164bba);
+
+// Wheels
+function wheel(z){
+ const w=new THREE.Mesh(
+  new THREE.TorusGeometry(.55,.13,12,24),black
+ );
+ w.rotation.y=Math.PI/2;
+ w.position.set(0,.65,z);
+ bike.add(w);
+ const hub=new THREE.Mesh(
+  new THREE.CylinderGeometry(.16,.16,.2,16),metal
+ );
+ hub.rotation.z=Math.PI/2;
+ hub.position.set(0,.65,z);
+ bike.add(hub);
+}
+wheel(-1.1);
+wheel(1.1);
+
+// Bike body
+const body=new THREE.Mesh(
+ new THREE.BoxGeometry(.65,.45,1.6),red
+);
+body.position.set(0,1.15,0);
+bike.add(body);
+
+const tank=new THREE.Mesh(
+ new THREE.BoxGeometry(.7,.55,.85),red
+);
+tank.position.set(0,1.55,-.15);
+bike.add(tank);
+
+// Seat
+const seat=new THREE.Mesh(
+ new THREE.BoxGeometry(.65,.18,.75),black
+);
+seat.position.set(0,1.75,.55);
+bike.add(seat);
+
+// Handle
+const handle=new THREE.Mesh(
+ new THREE.BoxGeometry(1,.12,.15),metal
+);
+handle.position.set(0,1.85,-1.05);
+bike.add(handle);
+
+// Rider
+const rider=new THREE.Group();
+const torso=new THREE.Mesh(
+ new THREE.BoxGeometry(.65,.9,.4),blue
+);
+torso.position.y=2.35;
+rider.add(torso);
+const head=new THREE.Mesh(
+ new THREE.SphereGeometry(.28,16,16),mat(0xc98d63)
+);
+head.position.set(0,3,.0);
+rider.add(head);
+rider.position.z=.25;
+bike.add(rider);
+
+bike.position.set(0,0,3);
+
+// Coins
+const coins=[];
+for(let i=0;i<20;i++){
+ const c=new THREE.Mesh(
+  new THREE.TorusGeometry(.45,.12,10,20),
+  mat(0xffd700)
+ );
+ c.position.set((Math.random()-.5)*7,1.5,-15-i*12);
+ scene.add(c);
+ coins.push(c);
+}
+
+let speed=0;
+let steer=0;
+let coinCount=0;
+let gas=false,brake=false;
+let left=false,right=false;
+
+function bind(id,down,up){
+ const el=document.getElementById(id);
+ el.addEventListener("pointerdown",e=>{
+  e.preventDefault();down();
+ });
+ ["pointerup","pointercancel","pointerleave"].forEach(ev=>{
+  el.addEventListener(ev,up);
+ });
+}
+bind("gas",()=>gas=true,()=>gas=false);
+bind("brake",()=>brake=true,()=>brake=false);
+bind("left",()=>left=true,()=>left=false);
+bind("right",()=>right=true,()=>right=false);
+
+addEventListener("keydown",e=>{
+ if(e.key==="ArrowUp"||e.key==="w")gas=true;
+ if(e.key==="ArrowDown"||e.key==="s")brake=true;
+ if(e.key==="ArrowLeft"||e.key==="a")left=true;
+ if(e.key==="ArrowRight"||e.key==="d")right=true;
+});
+addEventListener("keyup",e=>{
+ if(e.key==="ArrowUp"||e.key==="w")gas=false;
+ if(e.key==="ArrowDown"||e.key==="s")brake=false;
+ if(e.key==="ArrowLeft"||e.key==="a")left=false;
+ if(e.key==="ArrowRight"||e.key==="d")right=false;
+});
+
+const clock=new THREE.Clock();
+
+function animate(){
+ requestAnimationFrame(animate);
+ const dt=Math.min(clock.getDelta(),.04);
+
+ if(gas)speed+=25*dt;
+ else speed-=8*dt;
+ if(brake)speed-=35*dt;
+ speed=THREE.MathUtils.clamp(speed,0,180);
+
+ if(left)steer-=2*dt;
+ if(right)steer+=2*dt;
+ if(!left&&!right)steer*=.92;
+ steer=THREE.MathUtils.clamp(steer,-1,1);
+
+ bike.position.x+=steer*speed*.018*dt;
+ bike.position.x=THREE.MathUtils.clamp(bike.position.x,-4.5,4.5);
+ bike.rotation.z=-steer*.25;
+ bike.rotation.y=-steer*.18;
+
+ // Road movement illusion
+ scene.position.z=0;
+ ground.position.z=0;
+
+ // Coins collection
+ for(const c of coins){
+  c.rotation.y+=dt*2;
+  c.position.z+=speed*dt*.12;
+  if(c.position.z>8)c.position.z=-220;
+  if(c.position.distanceTo(bike.position)<1.5){
+   coinCount++;
+   c.position.z=-220;
+   document.getElementById("coins").textContent=coinCount;
+  }
+ }
+
+ // Camera follows bike
+ const target=new THREE.Vector3(
+  bike.position.x*.5,4.5,9
+ );
+ camera.position.lerp(target,.08);
+ camera.lookAt(bike.position.x*.3,1.3,-5);
+
+ document.getElementById("speed").textContent=Math.round(speed);
+ renderer.render(scene,camera);
+}
+animate();
+
+addEventListener("resize",()=>{
+ camera.aspect=innerWidth/innerHeight;
+ camera.updateProjectionMatrix();
+ renderer.setSize(innerWidth,innerHeight);
+});
+</script>
+</body>
+</html>
